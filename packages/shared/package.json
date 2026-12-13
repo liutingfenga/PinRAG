@@ -1,0 +1,11 @@
+{
+  "name": "@pinrag/shared",
+  "version": "0.1.0-dev.0",
+  "private": true,
+  "type": "module",
+  "license": "Apache-2.0",
+  "exports": "./dist/index.js",
+  "dependencies": {
+    "zod": "4.6.7"
+  }
+}

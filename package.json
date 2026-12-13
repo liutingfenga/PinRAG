@@ -1,0 +1,32 @@
+{
+  "name": "pinrag",
+  "version": "0.1.0-dev.0",
+  "private": true,
+  "type": "module",
+  "license": "Apache-2.0",
+  "packageManager": "pnpm@12.25.1",
+  "engines": {
+    "node": ">=24.13 <25"
+  },
+  "scripts": {
+    "build": "tsc -b",
+    "dev": "pnpm run build && node --env-file-if-exists=.env apps/api/dist/index.js",
+    "test": "pnpm run build && node --test tests/*.test.mjs",
+    "format:check": "prettier --check \"apps/**/src/**/*.ts\" \"packages/**/src/**/*.ts\" \"tests/*.mjs\" \"scripts/*.mjs\"",
+    "demo": "pnpm run build && node --env-file-if-exists=.env scripts/evaluate.mjs",
+    "check": "pnpm run format:check && pnpm test",
+    "up": "docker compose --env-file .env -f deploy/docker-compose.yml up --build --wait --detach",
+    "down": "docker compose --env-file .env -f deploy/docker-compose.yml down",
+    "integration": "node --env-file-if-exists=.env scripts/integration.mjs",
+    "benchmark": "pnpm run build && node scripts/benchmark.mjs",
+    "ask": "node --env-file-if-exists=.env scripts/ask.mjs"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3",
+    "prettier": "^3.6.2",
+    "@types/node": "24.19.5",
+    "@types/pg": "^8.15.5",
+    "fflate": "0.8.4",
+    "pdf-lib": "1.17.1"
+  }
+}

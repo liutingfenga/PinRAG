@@ -1,0 +1,46 @@
+name: pinrag
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: pinrag
+      POSTGRES_DB: pinrag
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Generate a random database password}
+    volumes:
+      - db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U pinrag -d pinrag"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  app:
+    build:
+      context: ..
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://pinrag:${POSTGRES_PASSWORD}@postgres:5432/pinrag
+      API_TOKEN: ${API_TOKEN:?Generate a random API token}
+      LLM_URL: ${LLM_URL:-}
+      LLM_MODEL: ${LLM_MODEL:-}
+      LLM_KEY: ${LLM_KEY:-}
+      EMBEDDING_URL: ${EMBEDDING_URL:-}
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-}
+      EMBEDDING_KEY: ${EMBEDDING_KEY:-}
+      EMBEDDING_DIMS: ${EMBEDDING_DIMS:-1536}
+      RERANK_URL: ${RERANK_URL:-}
+      RERANK_MODEL: ${RERANK_MODEL:-}
+      RERANK_KEY: ${RERANK_KEY:-}
+    volumes:
+      - uploads:/app/data/uploads
+    ports:
+      - "127.0.0.1:${APP_PORT:-17321}:3000"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/health').then(r=>process.exit(r.ok?0:1))"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+volumes:
+  db:
+  uploads:

@@ -1,0 +1,20 @@
+{
+  "files": [],
+  "references": [
+    {
+      "path": "packages/shared"
+    },
+    {
+      "path": "packages/doc-parser"
+    },
+    {
+      "path": "packages/rag-core"
+    },
+    {
+      "path": "packages/eval-engine"
+    },
+    {
+      "path": "apps/api"
+    }
+  ]
+}

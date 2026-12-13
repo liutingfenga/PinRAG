@@ -4,7 +4,7 @@
 
 ## 现在可以贡献什么
 
-项目处于规划期。欢迎提交可复现的业务案例、设计讨论、文档改进和模型兼容性证据。应用脚手架、自动测试和 30 题演示集尚未交付，目前没有可执行的本地启动命令。
+后端处于开发预览期。按[快速启动](README.zh-CN.md)安装依赖。使用 `pnpm run check` 检查格式、类型与单元测试，使用 `pnpm run benchmark` 对比排序。只在专用演示库依次运行 `pnpm run demo` 和 `pnpm run integration`，后者会切换报价版本并写入一个失败样例。
 
 在 [Issues](https://github.com/liutingfenga/PinRAG/issues) 搜索相似问题后，按以下四类说明你的发现。涉及安全问题时，请勿在公开 Issue 或 PR 中披露敏感细节。
 
@@ -28,14 +28,14 @@
 1. Fork 后从最新的 `main` 建立主题分支。一个 PR 解决一个问题，提交信息采用 Conventional Commits，例如 `docs: clarify rate table examples`。
 2. 只提交自己有权公开分发的材料，注明来源和许可。移除密钥、客户资料、原始日志、内部地址和文件元数据中的个人信息。
 3. 检查双语首页、相对链接和 Markdown 预览。执行 `git diff --cached --check` 检查暂存的改动。说明已验证与尚未验证的部分。
-4. 代码和评测集可用后，修改检索或门控逻辑的 PR 须附 30 题前后对照，列出模型、策略、绿标正确数与覆盖率、库外拒答、错引及退化题号。不得用未运行的测试结果填表。
+4. 修改检索或门控逻辑的 PR 须附 30 题前后对照，列出模型、策略、绿标正确数与覆盖率、库外拒答、错引及退化题号。不得用未运行的测试结果填表。
 
 ## How to contribute today
 
-The repository is in planning. There is no runnable app, test runner or 30-question evaluation set yet. Search [Issues](https://github.com/liutingfenga/PinRAG/issues) before filing a documentation bug, model compatibility report, incorrect answer or parsing example, or feature proposal. Include the smallest reproducible case and expected outcome. Keep sensitive security details out of public threads.
+Follow the [quick start](README.md). Run `pnpm run check` for formatting, types and tests, then `pnpm run benchmark` for retrieval. Run `pnpm run demo` followed by `pnpm run integration` only on a dedicated demo instance. The latter changes rate versions and records a failed import. Search [Issues](https://github.com/liutingfenga/PinRAG/issues) before filing a documentation bug, model compatibility report, incorrect answer or parsing example, or feature proposal. Include the smallest reproducible case and expected outcome. Keep sensitive security details out of public threads.
 
 A useful synthetic example has an old rate of 5 per pallet per day. In the current sheet, row 8 charges 6 per pallet and row 9 charges 6 per box. Ask for the pallet rate, an ambiguous storage rate and an absent insurance fee. Identify the exact row, missing condition or reason to decline for each.
 
 Fork from the latest `main`, keep each pull request focused and use Conventional Commits. Include only material you can redistribute, document its origin and license, and remove private data and credentials. Check links, both README files and the rendered Markdown. Run `git diff --cached --check` on staged changes. List checks that actually ran and any limitations.
 
-Once the evaluation suite exists, retrieval and gating changes must include a before-and-after comparison on all 30 demo questions. Record the model, policy, green-answer accuracy and coverage, out-of-scope refusals, incorrect citations and individual regressions.
+Retrieval and gating changes must include a before-and-after comparison on all 30 demo questions. Record the model, policy, green-answer accuracy and coverage, out-of-scope refusals, incorrect citations and individual regressions.

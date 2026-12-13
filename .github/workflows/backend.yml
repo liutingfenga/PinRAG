@@ -1,0 +1,23 @@
+name: Backend checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm install --global pnpm@12.25.1
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run check
+      - run: pnpm run benchmark
+      - run: node scripts/init-env.mjs
+      - run: pnpm run up
+      - run: pnpm run demo
+      - run: pnpm run integration
+      - run: pnpm run down
+        if: always()

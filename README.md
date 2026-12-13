@@ -4,7 +4,21 @@
 
 **Pin each answer to its source.** PinRAG is a proposed self-hosted knowledge base for teams that need to verify answers against the right document, version and table row.
 
-> **Planning stage.** This repository contains the design and contribution guidelines. There is no runnable application, published benchmark or supported installation procedure yet. The first MVP is targeted for Q1 2027.
+> **Backend developer preview.** The REST API, offline demo and tests are available. The web interface, multi-department isolation and production deployment are pending. Use trusted test data only.
+
+## Run the offline demo
+
+Use Node.js 24, pnpm 12.25.1 and Docker Compose from the repository root. The first build downloads dependencies and images. Skip initialization if you already have a configured `.env`.
+
+```sh
+pnpm install --frozen-lockfile
+node scripts/init-env.mjs
+pnpm run up
+pnpm run demo
+pnpm run ask "SHA-01 每托每天仓储费"
+```
+
+Check [readiness](http://127.0.0.1:17321/health). The demo loads two rate sheets, a procedure manual and a dock guide into a dedicated demo database, then checks 30 synthetic cases. No model key is required. Stop with `pnpm run down` to retain the volumes. See the [API guide in Chinese](docs/backend.zh-CN.md).
 
 ## What should happen when a rate sheet changes?
 
@@ -18,9 +32,9 @@ Imagine a warehouse publishes a new price list. A colleague asks for the storage
 
 These labels describe decisions made by rules. They do not estimate the probability that a claim is true.
 
-## Proposed architecture
+## Architecture and roadmap
 
-The default deployment pairs one application container (NestJS, Vue 3 and background processing) with PostgreSQL 16 (pgvector, lexical search and pg-boss). Users would configure their own generation, embedding and reranking services. Those services may involve additional costs and data transfers. The lexical ranking implementation and model compatibility matrix are open decisions.
+NestJS handles HTTP and background work. PostgreSQL 16 hosts pgvector and pg-boss. The application combines BM25 over active chunks with vector similarity. Offline mode uses hashed tokens, quotes exact evidence for green responses and returns references for yellow responses. Optional remote model calls can incur costs and transfer data.
 
 | Target | Planned scope |
 | --- | --- |

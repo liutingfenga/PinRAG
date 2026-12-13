@@ -46,15 +46,15 @@ function office(name, root, parts, types) {
   );
 }
 const rows = [
-  ['仓库', '仓储费', null, '币种'],
-  [null, '计费单位', '单价', null],
-  ['AMS-02', '每托每天', '8', 'EUR'],
-  ['AMS-02', '每箱每天', '2', 'EUR'],
-  ['LAX-03', '每托每天', '7', 'USD'],
-  ['LAX-03', '每箱每天', '3', 'USD'],
-  ['SHA-01', '每件每天', '1', 'CNY'],
-  ['SHA-01', '每托每天', '6', 'CNY'],
-  ['SHA-01', '每箱每天', '6', 'CNY'],
+  ['客服方案', '首次响应', null, '单位'],
+  [null, '渠道', '时限', null],
+  ['CS-03', '在线客服', '60', '分钟'],
+  ['CS-03', '邮件', '12', '小时'],
+  ['CS-02', '在线客服', '30', '分钟'],
+  ['CS-02', '邮件', '4', '小时'],
+  ['CS-01', '邮件', '2', '小时'],
+  ['CS-01', '在线客服', '15', '分钟'],
+  ['CS-01', '电话回拨', '15', '分钟'],
 ];
 const ns = base + 'spreadsheetml/2006/main';
 for (const version of [1, 2]) {
@@ -72,7 +72,7 @@ for (const version of [1, 2]) {
                 String.fromCharCode(65 + j) +
                 (i + 1) +
                 '" t="inlineStr"><is><t>' +
-                (version === 1 && i === 7 && j === 2 ? '5' : value) +
+                (version === 1 && i === 7 && j === 2 ? '30' : value) +
                 '</t></is></c>',
           )
           .join('') +
@@ -80,7 +80,7 @@ for (const version of [1, 2]) {
     )
     .join('');
   office(
-    'rates-v' + version + '.xlsx',
+    'support-v' + version + '.xlsx',
     'xl/workbook.xml',
     {
       'xl/workbook.xml':
@@ -88,7 +88,7 @@ for (const version of [1, 2]) {
         ns +
         '" xmlns:r="' +
         rel +
-        '"><sheets><sheet name="报价" sheetId="1" r:id="rId1"/></sheets></workbook>',
+        '"><sheets><sheet name="客服响应" sheetId="1" r:id="rId1"/></sheets></workbook>',
       'xl/_rels/workbook.xml.rels': links('worksheet', 'worksheets/sheet1.xml'),
       'xl/worksheets/sheet1.xml':
         '<worksheet xmlns="' +
@@ -103,34 +103,43 @@ for (const version of [1, 2]) {
     },
   );
 }
-const sop = [
-  '入库预约需要提前 24 小时提交。',
-  '破损包裹需要拍照留档并通知仓库主管。',
-  '退货申请时限为签收后 7 天。',
-  '库存盘点安排在每月最后一个工作日。',
-  '出库复核需要核对订单号和商品编码。',
-  '异常签收由客服主管负责。',
-  '地址修改需要客户书面确认。',
-  '冷藏区温度范围为 2 至 8 摄氏度。',
-  '装箱清单需保存 90 天。',
-];
-office(
-  'warehouse.docx',
-  'word/document.xml',
-  {
-    'word/document.xml':
-      '<w:document xmlns:w="' +
-      base +
-      'wordprocessingml/2006/main"><w:body>' +
-      sop.map((text) => '<w:p><w:r><w:t>' + text + '</w:t></w:r></w:p>').join('') +
-      '</w:body></w:document>',
-  },
-  { 'word/document.xml': 'wordprocessingml.document.main' },
-);
+function document(name, paragraphs) {
+  office(
+    name,
+    'word/document.xml',
+    {
+      'word/document.xml':
+        '<w:document xmlns:w="' +
+        base +
+        'wordprocessingml/2006/main"><w:body>' +
+        paragraphs.map((text) => '<w:p><w:r><w:t>' + text + '</w:t></w:r></w:p>').join('') +
+        '</w:body></w:document>',
+    },
+    { 'word/document.xml': 'wordprocessingml.document.main' },
+  );
+}
+document('helpdesk.docx', [
+  '重复扣款工单需要提供交易流水号和付款截图。',
+  '投诉升级由客服值班主管跟进。',
+]);
+document('contract.docx', [
+  '虚构合同示例：保密期限为合作结束后 24 个月。',
+  '虚构合同示例：续约通知应提前 30 天书面发出。',
+  '虚构合同示例：成果验收期限为收到交付物后 5 个工作日。',
+  '虚构合同示例：变更服务范围需要双方签署补充协议。',
+  '虚构内部流程：非标准条款由法务经理复核。',
+  '虚构内部流程：合同用印申请需附审批记录和定稿文件。',
+  '虚构内部流程：签署后的合同正本交档案管理员保管。',
+]);
 const pdf = await PDFDocument.create();
 pdf.setCreationDate(new Date(0));
 pdf.setModificationDate(new Date(0));
-for (const text of ['Dock code D-12: East entrance.', 'Returns desk R-04: North entrance.']) {
-  pdf.addPage().drawText(text, { x: 40, y: 700, size: 14 });
+for (const text of [
+  'Clause L-12: Notices go to the Legal Desk.',
+  'Clause L-24: Amendments require a signed annex.',
+]) {
+  const page = pdf.addPage();
+  page.drawText('FICTIONAL AGREEMENT  /  TRAINING EXHIBIT', { x: 48, y: 756, size: 12 });
+  page.drawText(text, { x: 48, y: 705, size: 16 });
 }
-writeFileSync(dir + 'docks.pdf', await pdf.save());
+writeFileSync(dir + 'clauses.pdf', await pdf.save());

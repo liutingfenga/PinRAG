@@ -15,14 +15,17 @@ pnpm install --frozen-lockfile
 node scripts/init-env.mjs
 pnpm run up
 pnpm run demo
-pnpm run ask "SHA-01 每托每天仓储费"
+pnpm run ask "CS-01 在线客服首次响应时限"
+pnpm run ask "续约通知应提前多少天"
 ```
 
-Check [readiness](http://127.0.0.1:17321/health). The demo loads two rate sheets, a procedure manual and a dock guide into a dedicated demo database, then checks 30 synthetic cases. No model key is required. Stop with `pnpm run down` to retain the volumes. See the [API guide in Chinese](docs/backend.zh-CN.md).
+Check [readiness](http://127.0.0.1:17321/health). The demo loads two versions of a support response table, a helpdesk guide, a fictional contract with internal review rules and a two-page exhibit into a dedicated demo database, then checks 30 synthetic cases. No model key is required. Stop with `pnpm run down` to retain the volumes. See the [API guide in Chinese](docs/backend.zh-CN.md).
 
-## What should happen when a rate sheet changes?
+## Try customer support and legal document review
 
-Imagine a warehouse publishes a new price list. A colleague asks for the storage fee for a particular weight band. A useful answer needs to identify the applicable version, currency, unit and row. Finding the same number elsewhere in the workbook is insufficient.
+**Customer support.** The CS-01 chat response target changed from 30 to 15 minutes. Row 9 also says 15 minutes, but it covers callbacks. The correct citation is row 8 in the current sheet.
+
+**Legal documents.** The fictional agreement requires 30 days’ written notice for renewal. It says nothing about a seal or a penalty cap. Compare the references for those three questions. This exercise tests document retrieval and provides no legal advice. [See all 30 cases](deploy/sample-data/golden.json).
 
 | Evidence | Planned behavior |
 | --- | --- |
@@ -45,6 +48,6 @@ NestJS handles HTTP and background work. PostgreSQL 16 hosts pgvector and pg-bos
 
 ## Help shape the first release
 
-Start with a [proposal or pull request](CONTRIBUTING.md). A useful first contribution is a synthetic rate table with a merged header, two versions, a question and the exact row that should be cited. Include a question the system should decline. Keep private data and API keys out of public reports.
+Start with a [proposal or pull request](CONTRIBUTING.md). A useful first contribution is a synthetic support table or a fictional contract clause with a question and an exact reference. Include a question the system should decline. Keep private data and API keys out of public reports.
 
 See the [implementation and acceptance plan](PROJECT_PLAN.zh-CN.md) and [license](LICENSE). Project attribution is in [NOTICE](NOTICE).

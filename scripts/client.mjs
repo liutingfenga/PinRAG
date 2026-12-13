@@ -14,9 +14,10 @@ export async function checkTarget() {
   assert.ok(process.env.API_TOKEN);
   const allowed = new Map();
   for (const [key, files] of Object.entries({
-    rates: ['rates-v1.xlsx', 'rates-v2.xlsx'],
-    sop: ['warehouse.docx'],
-    docks: ['docks.pdf'],
+    support: ['support-v1.xlsx', 'support-v2.xlsx'],
+    helpdesk: ['helpdesk.docx'],
+    contract: ['contract.docx'],
+    clauses: ['clauses.pdf'],
   })) {
     allowed.set(
       key,

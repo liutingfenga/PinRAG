@@ -13,18 +13,22 @@ pnpm install --frozen-lockfile
 node scripts/init-env.mjs
 pnpm run up
 pnpm run demo
-pnpm run ask "SHA-01 每托每天仓储费"
-pnpm run ask "SHA-01 仓储费"
-pnpm run ask "保险费是多少"
+pnpm run ask "CS-01 在线客服首次响应时限"
+pnpm run ask "CS-01 首次响应时限"
+pnpm run ask "续约通知应提前多少天"
+pnpm run ask "续约通知需要盖章吗"
+pnpm run ask "违约金上限是多少"
 ```
 
 初始化仅在没有 `.env` 时运行，脚本拒绝覆盖已有配置。默认生成独立的 32 字节随机凭据。不要提交该文件。应用只映射到本机 17321 端口，数据库不映射到宿主机。若端口已用，修改 `.env` 的 `APP_PORT` 后重新执行 `pnpm run up`。
 
 | 问题 | 应看到的决定 | 要核对的内容 |
 | --- | --- | --- |
-| SHA-01 每托每天仓储费 | green / SUPPORTED | 新版「报价」第 8 行，每托每天 6 CNY。第 9 行金额相同但单位为箱 |
-| SHA-01 仓储费 | yellow / AMBIGUOUS | `answer` 为空，提供多行依据供核对，需补充计费单位 |
-| 保险费是多少 | red / NO_EVIDENCE | 无答案、无引用，未调用答案生成模型 |
+| CS-01 在线客服首次响应时限 | green / SUPPORTED | 新版「客服响应」第 8 行，15 分钟。第 9 行时限相同但渠道为电话回拨 |
+| CS-01 首次响应时限 | yellow / AMBIGUOUS | `answer` 为空，提供多行依据供核对，需补充客服渠道 |
+| 续约通知应提前多少天 | green / SUPPORTED | 虚构合同第 2 段，提前 30 天书面发出 |
+| 续约通知需要盖章吗 | yellow / PARTIAL | 原文明确书面通知，未说明盖章要求 |
+| 违约金上限是多少 | red / NO_EVIDENCE | 无答案、无引用，未调用答案生成模型 |
 
 `pnpm run down` 停止并移除应用与数据库容器，保留两个数据卷。再次执行 `pnpm run up` 可读取原数据。数据库密码初始化后不能只改环境变量。若直接在宿主机执行 `pnpm dev`，需另备可连接的 PostgreSQL 16、pgvector 与建表权限，配置 `DATABASE_URL`、`API_TOKEN` 和 `PORT=17321`，并停止占用该端口的容器。
 
@@ -38,18 +42,18 @@ pnpm run ask "保险费是多少"
 | `POST /v1/documents` | multipart 表单，含 `file`、逻辑文档 `key`，可选 `headerRows` | 202 返回版本记录。新文件初始为 queued，重复请求可直接返回 active |
 | `GET /v1/documents` | 无 | 最近 100 条版本记录，含失败和归档记录 |
 | `GET /v1/documents/{id}` | 版本 UUID | 返回 id、key、digest、format、status、error、createdAt。轮询至 active、archived 或 failed |
-| `POST /v1/questions` | JSON 如 `{"question":"入库预约需要提前多少小时"}` | 返回 requestId、status、reason、answer、citations、generationCalled |
+| `POST /v1/questions` | JSON 如 `{"question":"重复扣款工单需要提供什么"}` | 返回 requestId、status、reason、answer、citations、generationCalled |
 | `GET /v1/citations/{id}` | 引用 UUID | 返回 id、key、versionId、text、location。失效引用返回 404 |
 
-上传示例使用演示库已有的新版报价。初始化脚本生成的环境文件可直接由 Node 读取。
+上传示例使用演示库已有的新版客服响应表。初始化脚本生成的环境文件可直接由 Node 读取。
 
 ```sh
 node --env-file=.env --input-type=module <<'JS'
 import { readFile } from 'node:fs/promises';
 const form = new FormData();
-form.append('key', 'rates');
+form.append('key', 'support');
 form.append('headerRows', '2');
-form.append('file', new Blob([await readFile('deploy/sample-data/rates-v2.xlsx')]), 'rates.xlsx');
+form.append('file', new Blob([await readFile('deploy/sample-data/support-v2.xlsx')]), 'support.xlsx');
 const res = await fetch('http://127.0.0.1:' + process.env.APP_PORT + '/v1/documents', {
   method: 'POST', headers: { Authorization: 'Bearer ' + process.env.API_TOKEN }, body: form
 });
@@ -95,11 +99,11 @@ JS
 | --- | --- |
 | `pnpm run check` | 格式、TypeScript 构建、解析器、检索门控、模拟供应商及评测器测试 |
 | `pnpm run benchmark` | 对照 BM25、256 维哈希向量及混合排序，仅测本地排序，跳过 HTTP 和数据库 |
-| `pnpm run demo` | 在专用空库导入两版报价、DOCX、PDF，核验 30 题和当前版本。重复执行时复用已生效的样例 |
+| `pnpm run demo` | 在专用空库导入两版客服响应表、客服手册、虚构合同与内部审批规则、PDF 条款附件，核验 30 题和当前版本。重复执行时复用已生效的样例 |
 | `pnpm run integration` | 需要先运行 demo。检查鉴权、参数、并发去重、坏文件、旧引用失效和版本切换，会写入测试记录 |
 
 [样例生成脚本](../scripts/fixtures.mjs)生成的文件均为项目自制虚构内容，随项目以 Apache-2.0 提供。[30 题清单](../deploy/sample-data/golden.json)每项依次为问题、预期状态、文档 key、原文位置、必需片段。红标只需前两项。评测同时检查版本，黄标要求候选中包含目标依据。
 
-**首轮本地基线。** 30/30 符合脚本断言，其中绿标 18、黄标 5、红标 7。绿标覆盖率 18/30，库外红标 7/7。18 道绿标题中，三种排序的 Recall@1 和 Recall@3 均为 18/18。样例与规则在同一开发周期编写，词面重叠高，不能外推真实业务准确率或模型效果。此前没有可运行的基线。
+**客服与法律样例的本地基线。** 客服组 15 题（9 绿、3 黄、3 红），法律组 15 题（9 绿、2 黄、4 红）。法律组只核对虚构文档，不提供法律意见。合计 30/30 符合脚本断言，其中绿标 18、黄标 5、红标 7。绿标覆盖率 18/30，库外红标 7/7。18 道绿标题中，三种排序的 Recall@1 和 Recall@3 均为 18/18。样例与规则在同一开发周期编写，词面重叠高，不能外推真实业务准确率或模型效果。此前没有可运行的基线。
 
 本轮实现了项目计划 B–F 的第一版，并提供 H 的本地构建与测试流程。G 前端暂缓。真实模型兼容矩阵、独立留出集、长文档性能、备份还原、权限隔离、精细实体核验、多架构发布及线上监控尚待完成。请勿将此版本暴露到公网。

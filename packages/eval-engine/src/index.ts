@@ -5,7 +5,7 @@ const testCase = z.union([
   z.tuple([
     z.string(),
     z.enum(['green', 'yellow']),
-    z.enum(['rates', 'sop', 'docks']),
+    z.enum(['support', 'helpdesk', 'contract', 'clauses']),
     z.number().int(),
     z.string(),
   ]),
@@ -25,9 +25,10 @@ export async function evaluate(
           if (c.key !== key || c.versionId !== versions[key] || !c.text.includes(fragment!))
             return false;
           const loc = c.location;
-          if (key === 'rates')
-            return loc.kind === 'xlsx' && loc.sheet === '报价' && loc.row === position;
-          if (key === 'sop') return loc.kind === 'docx' && loc.paragraph === position;
+          if (key === 'support')
+            return loc.kind === 'xlsx' && loc.sheet === '客服响应' && loc.row === position;
+          if (key === 'contract' || key === 'helpdesk')
+            return loc.kind === 'docx' && loc.paragraph === position;
           return loc.kind === 'pdf' && loc.page === position;
         })
       : citations.length === 0;

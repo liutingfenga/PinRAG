@@ -5,27 +5,24 @@ import { ask, checkTarget, call, upload, waitForVersion } from './client.mjs';
 
 await checkTarget();
 const before = await call('documents');
-assert.ok(
-  before.every((doc) => ['rates', 'sop', 'docks'].includes(doc.key)),
-  'Use an isolated demo database',
-);
 async function load(key, name) {
   const { id } = await upload(key, name);
   return (await waitForVersion(id)).id;
 }
-if (!before.some((doc) => doc.key === 'rates' && doc.status === 'active')) {
-  const old = await load('rates', 'rates-v1.xlsx');
-  const previous = await ask('SHA-01 每托每天仓储费');
+if (!before.some((doc) => doc.key === 'support' && doc.status === 'active')) {
+  const old = await load('support', 'support-v1.xlsx');
+  const previous = await ask('CS-01 在线客服首次响应时限');
   assert.equal(previous.citations[0].versionId, old);
-  assert.match(previous.answer, /单价=5/);
-  await load('rates', 'rates-v2.xlsx');
+  assert.match(previous.answer, /时限=30/);
+  await load('support', 'support-v2.xlsx');
   await waitForVersion(old, 'archived');
   await call('citations/' + previous.citations[0].id, undefined, 404);
 }
 const versions = {
-  rates: await load('rates', 'rates-v2.xlsx'),
-  sop: await load('sop', 'warehouse.docx'),
-  docks: await load('docks', 'docks.pdf'),
+  support: await load('support', 'support-v2.xlsx'),
+  helpdesk: await load('helpdesk', 'helpdesk.docx'),
+  contract: await load('contract', 'contract.docx'),
+  clauses: await load('clauses', 'clauses.pdf'),
 };
 const cases = JSON.parse(await readFile('deploy/sample-data/golden.json', 'utf8'));
 assert.equal(cases.length, 30);

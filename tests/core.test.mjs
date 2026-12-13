@@ -6,36 +6,36 @@ import { randomUUID } from 'node:crypto';
 
 const doc = {
   id: randomUUID(),
-  key: 'rates',
+  key: 'support',
   versionId: randomUUID(),
-  text: 'SHA-01 每托每天仓储费 6 CNY',
-  location: { kind: 'xlsx', sheet: '报价', row: 8 },
+  text: 'CS-01 在线客服首次响应时限 15 分钟',
+  location: { kind: 'xlsx', sheet: '客服响应', row: 8 },
   similarity: 0.8,
 };
-const box = {
+const callback = {
   ...doc,
   id: randomUUID(),
-  text: doc.text.replace('托', '箱'),
+  text: doc.text.replace('在线客服', '电话回拨'),
   location: { ...doc.location, row: 9 },
 };
 const offline = models({});
-test('BM25 and vector fusion rank the exact unit over another row with the same amount', () => {
-  const result = rank('SHA-01 每托每天仓储费', [box, doc]);
+test('BM25 and vector fusion rank the exact channel over another row with the same deadline', () => {
+  const result = rank('CS-01 在线客服首次响应时限', [callback, doc]);
   assert.equal(result[0].doc.id, doc.id);
   assert.ok(result[0].bm25 > result[1].bm25);
 });
-test('unseen code and missing unit stop generation, including under high similarity', async () => {
+test('unseen code and missing channel stop generation, including under high similarity', async () => {
   const model = { ...offline, generate: async () => assert.fail('generator called') };
-  const red = await decide('SHA-77 每托每天仓储费', [doc, box], model);
+  const red = await decide('CS-77 在线客服首次响应时限', [doc, callback], model);
   assert.equal(red.status, 'red');
   assert.equal(red.generationCalled, false);
-  const yellow = await decide('SHA-01 仓储费', [doc, box], model);
+  const yellow = await decide('CS-01 首次响应', [doc, callback], model);
   assert.equal(yellow.status, 'yellow');
   assert.equal(yellow.answer, null);
 });
-test('generation cannot rewrite units or amounts or append claims', async () => {
-  for (const draft of [box.text, doc.text.replace('6', '5'), doc.text + ' 可免费延期']) {
-    const response = await decide('SHA-01 每托每天仓储费', [doc, box], {
+test('generation cannot rewrite channels or deadlines or append claims', async () => {
+  for (const draft of [callback.text, doc.text.replace('15', '30'), doc.text + ' 可免费延期']) {
+    const response = await decide('CS-01 在线客服首次响应时限', [doc, callback], {
       ...offline,
       generate: async () => draft,
     });
@@ -80,11 +80,31 @@ test('provider adapter validates dimensions and order and rejects faults', async
   await assert.rejects(api.generate('a', 'a'), ProviderError);
 });
 test('evaluation rejects the wrong document version even when the text is identical', async () => {
-  const response = await decide('SHA-01 每托每天仓储费', [doc], offline);
+  const response = await decide('CS-01 在线客服首次响应时限', [doc], offline);
   const { summary } = await evaluate(
-    [['SHA-01', 'green', 'rates', 8, '6 CNY']],
-    { rates: randomUUID() },
+    [['CS-01', 'green', 'support', 8, '15 分钟']],
+    { support: randomUUID() },
     async () => response,
   );
   assert.equal(summary.passed, 0);
+});
+
+test('a fictional renewal clause supports a deadline, not a seal requirement or penalty cap', async () => {
+  const clause = {
+    ...doc,
+    key: 'contract',
+    text: '虚构合同示例：续约通知应提前 30 天书面发出。',
+    location: { kind: 'docx', paragraph: 2 },
+  };
+  const result = await decide('续约通知应提前多少天', [clause], offline);
+  assert.equal(result.status, 'green');
+  assert.equal(result.answer, clause.text);
+  assert.equal(result.citations[0].location.paragraph, 2);
+  const noGeneration = { ...offline, generate: async () => assert.fail('unsupported claim') };
+  const partial = await decide('续约通知需要盖章吗', [clause], noGeneration);
+  assert.equal(partial.status, 'yellow');
+  assert.equal(partial.answer, null);
+  const absent = await decide('违约金上限是多少', [clause], noGeneration);
+  assert.equal(absent.status, 'red');
+  assert.deepEqual(absent.citations, []);
 });

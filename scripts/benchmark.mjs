@@ -6,9 +6,10 @@ import { localVector, rank } from '../packages/rag-core/dist/index.js';
 const read = (name) => readFile('deploy/sample-data/' + name);
 const chunks = [];
 for (const [key, name] of Object.entries({
-  rates: 'rates-v2.xlsx',
-  sop: 'warehouse.docx',
-  docks: 'docks.pdf',
+  support: 'support-v2.xlsx',
+  helpdesk: 'helpdesk.docx',
+  contract: 'contract.docx',
+  clauses: 'clauses.pdf',
 })) {
   const rows = await parse(await read(name), name.split('.')[1], 2);
   for (const row of rows)

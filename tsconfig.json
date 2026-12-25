@@ -14,6 +14,12 @@
       "path": "packages/eval-engine"
     },
     {
+      "path": "packages/workflow-engine"
+    },
+    {
+      "path": "packages/plugin-sdk"
+    },
+    {
       "path": "apps/api"
     }
   ]

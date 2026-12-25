@@ -4,18 +4,13 @@
     "rootDir": "src",
     "outDir": "dist"
   },
-  "include": [
-    "src/**/*.ts"
-  ],
+  "include": ["src/**/*.ts"],
   "references": [
-    {
-      "path": "../../packages/shared"
-    },
-    {
-      "path": "../../packages/doc-parser"
-    },
-    {
-      "path": "../../packages/rag-core"
-    }
+    { "path": "../../packages/shared" },
+    { "path": "../../packages/doc-parser" },
+    { "path": "../../packages/rag-core" },
+    { "path": "../../packages/eval-engine" },
+    { "path": "../../packages/workflow-engine" },
+    { "path": "../../packages/plugin-sdk" }
   ]
 }

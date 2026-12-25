@@ -1,14 +1,32 @@
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { dirname, join } from 'node:path';
 import type { Chunk } from '@pinrag/shared';
 import { excel, word } from './office.js';
+
+export { excel, word, excelV2, wordV2 } from './office.js';
+export type { ExcelDiagnostic, DocxTableCellMeta, ParsedBlockV2 } from './office.js';
+export {
+  parseV2,
+  chunkText,
+  diffChunks,
+  inspectImageHeader,
+  callDoclingService,
+  checkDoclingHealth,
+} from './v2.js';
+export type { ParseOptionsV2, ParseResultV2, ChunkDiffItem, DoclingConfig } from './v2.js';
+
+export function resolvePdfStandardFontDataUrl(): string {
+  const entryPath = fileURLToPath(import.meta.resolve('pdfjs-dist/legacy/build/pdf.mjs'));
+  const dir = join(dirname(entryPath), '../../standard_fonts');
+  const url = pathToFileURL(dir).href;
+  return url.endsWith('/') ? url : url + '/';
+}
 
 async function pdf(bytes: Uint8Array) {
   const { getDocument } = await import('pdfjs-dist/legacy/build/pdf.mjs');
   const task = getDocument({
     data: new Uint8Array(bytes),
-    standardFontDataUrl: fileURLToPath(
-      new URL('../../standard_fonts/', import.meta.resolve('pdfjs-dist/legacy/build/pdf.mjs')),
-    ),
+    standardFontDataUrl: resolvePdfStandardFontDataUrl(),
     useSystemFonts: false,
     stopAtErrors: true,
   });
@@ -32,7 +50,9 @@ async function pdf(bytes: Uint8Array) {
     await task.destroy();
   }
 }
+
 export const formats = ['xlsx', 'pdf', 'docx', 'md', 'txt'];
+
 export async function parse(bytes: Uint8Array, format: string, headers = 1): Promise<Chunk[]> {
   let chunks: Chunk[];
   switch (format) {

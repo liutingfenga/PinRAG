@@ -1,5 +1,8 @@
 import { z } from 'zod';
 import { answer } from '@pinrag/shared';
+
+export * from './v2.js';
+
 const testCase = z.union([
   z.tuple([z.string(), z.literal('red')]),
   z.tuple([
@@ -10,6 +13,7 @@ const testCase = z.union([
     z.string(),
   ]),
 ]);
+
 export async function evaluate(
   data: unknown,
   versions: Record<string, string>,

@@ -1,89 +1,117 @@
 import 'reflect-metadata';
-import {
-  BadRequestException,
-  Body,
-  Controller,
-  Get,
-  Module,
-  Param,
-  ParseUUIDPipe,
-  Post,
-  UnauthorizedException,
-  UploadedFile,
-  UseInterceptors,
-  UseGuards,
-  type ExecutionContext,
-  HttpCode,
-} from '@nestjs/common';
+import { Module } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
-import { FileInterceptor } from '@nestjs/platform-express';
-import { extname } from 'node:path';
-import { timingSafeEqual } from 'node:crypto';
-import { formats } from '@pinrag/doc-parser';
-import { question, upload } from '@pinrag/shared';
-import { Store } from './store.js';
+import { randomUUID } from 'node:crypto';
+import { existsSync, statSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import type { HttpNext as NextFunction, HttpRequest as Request, HttpResponse as Response } from './common/http-types.js';
+import { loadAppConfig } from './common/config.js';
+import { GlobalExceptionFilter } from './common/errors.js';
+import { DbService } from './common/db.js';
+import { StagingStorageService } from './common/storage.js';
+import { AuthService } from './common/auth-context.js';
+import { RetrievalEngineService } from './modules/retrieval-engine.service.js';
+import { IngestWorkerService } from './modules/ingest-worker.service.js';
+import { AuthWorkspaceController } from './modules/auth.controller.js';
+import { DocumentsImportsController } from './modules/documents.controller.js';
+import { QaController } from './modules/qa.controller.js';
+import { EvalModelsObsController } from './modules/eval-obs.controller.js';
+import { SourcesAppsCompatController } from './modules/platform.controller.js';
+import { GraphWorkflowPluginController } from './modules/advanced.controller.js';
+import { CompatV1Controller } from './compat/v1.controller.js';
 
-const token = process.env.API_TOKEN;
-if (!token || token.length < 32 || !process.env.DATABASE_URL)
-  throw Error('Set API_TOKEN (>=32 characters) and DATABASE_URL');
-class Auth {
-  canActivate(context: ExecutionContext) {
-    const expected = Buffer.from('Bearer ' + token);
-    const value = Buffer.from(context.switchToHttp().getRequest().headers.authorization ?? '');
-    if (value.length !== expected.length || !timingSafeEqual(expected, value))
-      throw new UnauthorizedException();
-    return true;
+const config = loadAppConfig(process.env);
+const CONFIG_TOKEN = 'APP_CONFIG';
+
+@Module({
+  controllers: [
+    CompatV1Controller,
+    AuthWorkspaceController,
+    DocumentsImportsController,
+    QaController,
+    EvalModelsObsController,
+    SourcesAppsCompatController,
+    GraphWorkflowPluginController,
+  ],
+  providers: [
+    { provide: CONFIG_TOKEN, useValue: config },
+    { provide: DbService, useFactory: () => new DbService(config) },
+    {
+      provide: StagingStorageService,
+      useFactory: (db: DbService) => new StagingStorageService(config, db),
+      inject: [DbService],
+    },
+    {
+      provide: AuthService,
+      useFactory: (db: DbService) => new AuthService(config, db),
+      inject: [DbService],
+    },
+    {
+      provide: RetrievalEngineService,
+      useFactory: (db: DbService) => new RetrievalEngineService(config, db),
+      inject: [DbService],
+    },
+    {
+      provide: IngestWorkerService,
+      useFactory: (
+        db: DbService,
+        storage: StagingStorageService,
+        retrieval: RetrievalEngineService,
+      ) => new IngestWorkerService(config, db, storage, retrieval),
+      inject: [DbService, StagingStorageService, RetrievalEngineService],
+    },
+  ],
+})
+class AppModule {}
+
+const app = await NestFactory.create(AppModule);
+app.useGlobalFilters(new GlobalExceptionFilter());
+
+// Production同源 /api prefix rewrite + requestId + static SPA fallback (excluding /api, /v1, /v2, /health)
+const webDistDir = resolve(config.webDistDir);
+const indexHtml = join(webDistDir, 'index.html');
+const hasWebDist = existsSync(indexHtml);
+
+const expressApp = app.getHttpAdapter().getInstance();
+expressApp.use((req: Request & { requestId?: string }, res: Response, next: NextFunction) => {
+  const reqId = (req.headers['x-request-id'] as string | undefined) || randomUUID();
+  req.requestId = reqId;
+  res.setHeader('X-Request-Id', reqId);
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+
+  // Same-origin /api/* -> /* rewrite for production container (F01/§8.1/§11.1)
+  if (req.url === '/api' || req.url.startsWith('/api/')) {
+    req.url = req.url.slice(4) || '/';
+    next();
+    return;
   }
-}
-@Controller()
-class Health {
-  constructor(private readonly store: Store) {}
-  @Get('health') check() {
-    return this.store.health();
+
+  // Static asset serving & SPA history fallback excluding backend API prefixes
+  const isBackendPath =
+    req.path.startsWith('/v1/') ||
+    req.path === '/v1' ||
+    req.path.startsWith('/v2/') ||
+    req.path === '/v2' ||
+    req.path === '/health';
+
+  if (hasWebDist && !isBackendPath && (req.method === 'GET' || req.method === 'HEAD')) {
+    const cleanPath = req.path.replace(/^\/+/, '');
+    if (cleanPath) {
+      const candidate = resolve(webDistDir, cleanPath);
+      if (candidate.startsWith(webDistDir) && existsSync(candidate) && statSync(candidate).isFile()) {
+        res.sendFile(candidate);
+        return;
+      }
+    }
+    res.sendFile(indexHtml);
+    return;
   }
-}
-@Controller('v1')
-@UseGuards(Auth)
-class Api {
-  constructor(private readonly store: Store) {}
-  @Post('documents')
-  @HttpCode(202)
-  @UseInterceptors(
-    FileInterceptor('file', {
-      limits: { fileSize: 5 * 1024 * 1024, files: 1, fields: 2, fieldSize: 128 },
-    }),
-  )
-  add(
-    @UploadedFile() file: { buffer: Buffer; originalname: string } | undefined,
-    @Body() body: unknown,
-  ) {
-    const params = upload.safeParse(body);
-    const format = extname(file?.originalname ?? '')
-      .slice(1)
-      .toLowerCase();
-    if (!params.success || !file?.buffer.length || !formats.includes(format))
-      throw new BadRequestException('Expected key, file and optional headerRows');
-    return this.store.enqueue(params.data.key, format, params.data.headerRows, file.buffer);
-  }
-  @Get('documents') list() {
-    return this.store.list();
-  }
-  @Get('documents/:id') version(@Param('id', ParseUUIDPipe) id: string) {
-    return this.store.version(id);
-  }
-  @Get('citations/:id') cite(@Param('id', ParseUUIDPipe) id: string) {
-    return this.store.citation(id);
-  }
-  @Post('questions')
-  @HttpCode(200)
-  ask(@Body() body: unknown) {
-    const input = question.safeParse(body);
-    if (!input.success) throw new BadRequestException('Expected question (1–500 characters)');
-    return this.store.ask(input.data.question);
-  }
-}
-@Module({ controllers: [Health, Api], providers: [Store] })
-class App {}
-const app = await NestFactory.create(App);
+
+  next();
+});
+
 app.enableShutdownHooks();
-await app.listen(Number(process.env.PORT ?? 3000), process.env.HOST ?? '127.0.0.1');
+await app.listen(config.port, config.host);
+console.log(
+  `PinRAG API listening on http://${config.host}:${config.port} (cookieMode=${config.cookieSecurityMode}, webDist=${hasWebDist})`,
+);

@@ -16,6 +16,9 @@
     "zod": "4.6.7",
     "@pinrag/shared": "workspace:*",
     "@pinrag/doc-parser": "workspace:*",
-    "@pinrag/rag-core": "workspace:*"
+    "@pinrag/rag-core": "workspace:*",
+    "@pinrag/eval-engine": "workspace:*",
+    "@pinrag/workflow-engine": "workspace:*",
+    "@pinrag/plugin-sdk": "workspace:*"
   }
 }

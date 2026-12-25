@@ -13,6 +13,9 @@ services:
       interval: 3s
       timeout: 3s
       retries: 20
+    networks:
+      - core-net
+
   app:
     build:
       context: ..
@@ -22,6 +25,12 @@ services:
     environment:
       DATABASE_URL: postgresql://pinrag:${POSTGRES_PASSWORD}@postgres:5432/pinrag
       API_TOKEN: ${API_TOKEN:?Generate a random API token}
+      PINRAG_MASTER_KEY: ${PINRAG_MASTER_KEY:-}
+      COOKIE_SECURE: ${COOKIE_SECURE:-true}
+      ALLOW_INSECURE_LAN_HTTP_COOKIE: ${ALLOW_INSECURE_LAN_HTTP_COOKIE:-false}
+      ALLOWED_PRIVATE_MODEL_HOSTS: ${ALLOWED_PRIVATE_MODEL_HOSTS:-}
+      ALLOWED_SERVER_DIRS: ${ALLOWED_SERVER_DIRS:-}
+      PG_POOL_MAX: ${PG_POOL_MAX:-20}
       LLM_URL: ${LLM_URL:-}
       LLM_MODEL: ${LLM_MODEL:-}
       LLM_KEY: ${LLM_KEY:-}
@@ -32,15 +41,105 @@ services:
       RERANK_URL: ${RERANK_URL:-}
       RERANK_MODEL: ${RERANK_MODEL:-}
       RERANK_KEY: ${RERANK_KEY:-}
+      RERANK_ADAPTER: ${RERANK_ADAPTER:-cohere_v1}
+      PARSER_SERVICE_URL: ${PARSER_SERVICE_URL:-}
+      PARSER_SERVICE_TOKEN: ${PARSER_SERVICE_TOKEN:-}
+      SANDBOX_SERVICE_URL: ${SANDBOX_SERVICE_URL:-}
+      SANDBOX_SERVICE_TOKEN: ${SANDBOX_SERVICE_TOKEN:-}
+      STORAGE_DIR: /app/data/uploads
+      STAGING_DIR: /app/data/staging
+      WEB_DIST_DIR: /app/public
     volumes:
       - uploads:/app/data/uploads
+      - staging:/app/data/staging
     ports:
       - "127.0.0.1:${APP_PORT:-17321}:3000"
     healthcheck:
-      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/health').then(r=>process.exit(r.ok?0:1))"]
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3000/health').then(r=>process.exit(r.ok?0:1))",
+        ]
       interval: 5s
       timeout: 3s
       retries: 20
+    networks:
+      - core-net
+      - full-internal
+
+  parser-service:
+    profiles: ["full"]
+    build:
+      context: ../services/parser-service
+    environment:
+      PARSER_SERVICE_TOKEN: ${PARSER_SERVICE_TOKEN:?Set PARSER_SERVICE_TOKEN when running full profile}
+      PARSER_MAX_PAGES: ${PARSER_MAX_PAGES:-100}
+      PARSER_MAX_PIXELS: ${PARSER_MAX_PIXELS:-40000000}
+    read_only: true
+    tmpfs:
+      - /tmp:size=512m,noexec,nosuid
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 2g
+    cpus: 2.0
+    pids_limit: 128
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python3",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8081/health')",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - full-internal
+
+  plugin-sandbox:
+    profiles: ["full"]
+    build:
+      context: ../services/plugin-sandbox
+    environment:
+      SANDBOX_SERVICE_TOKEN: ${SANDBOX_SERVICE_TOKEN:?Set SANDBOX_SERVICE_TOKEN when running full profile}
+      SANDBOX_MAX_TIMEOUT_MS: ${SANDBOX_MAX_TIMEOUT_MS:-15000}
+      SANDBOX_MAX_OUTPUT_BYTES: ${SANDBOX_MAX_OUTPUT_BYTES:-1048576}
+      MCP_ALLOWED_COMMANDS: ${MCP_ALLOWED_COMMANDS:-}
+    read_only: true
+    tmpfs:
+      - /tmp:size=128m,noexec,nosuid
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 512m
+    cpus: 1.0
+    pids_limit: 64
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:8082/health').then(r=>process.exit(r.ok?0:1))",
+        ]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+    networks:
+      - full-internal
+
 volumes:
   db:
   uploads:
+  staging:
+
+networks:
+  core-net:
+  full-internal:
+    internal: true

@@ -38,7 +38,7 @@
 
 The repository includes a synthetic **e-commerce customer-service** dataset for a quick UI preview. Demo mode renders the workspace overview, evidence coverage, QA outcomes, and recent activity from local frontend data, so it works without PostgreSQL, model keys, or an account.
 
-![PinRAG web workbench in light and dark modes](./docs/images/web-workbench-themes.png)
+![pukHoQO.png](https://s41.ax1x.com/2026/12/25/pukHoQO.png)
 
 <p align="center">
   <a href="./docs/images/web-workbench-ecommerce-light.png">View light mode</a> ·

@@ -1,5 +1,7 @@
 # PinRAG 开源项目规划、技术方案与执行方案
 
+> **2026-12-25 范围同步（ADR-000）**：依据《PinRAG Web 工作台全功能执行文档（修订定稿版）》，原规划中列为“范围外”的**可视化工作流（F15）**及未单列的**实体知识图谱（F14）**、**自托管插件市场（F16）**、**Docling/Tesseract/VLM 解析协议（F17）**已正式纳入全量交付范围。OIDC/SSO 预留 `external_identities` 接口；企微/钉钉/飞书 IM 机器人通过 Webhook/插件承接；OpenAI 兼容接口、Dify 外部知识库接口与对外只读 MCP Server 已在 F13 提供兼容端点并强制遵循 §3.1.4 降级映射。详见 [ADR-000](docs/adr/ADR-000-scope-and-compatibility.md) 与 [验收报告](docs/acceptance-report.zh-CN.md)。
+
 [中文首页](README.zh-CN.md) · [English](README.md) · [贡献指南](CONTRIBUTING.md)
 
 > **执行进展**　下文保留立项时的检查记录与计划。后端开发预览的实际功能、验证结果和限制见[执行记录](docs/backend.zh-CN.md)。

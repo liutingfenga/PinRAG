@@ -2,6 +2,7 @@ import { computed, ref, shallowRef } from 'vue';
 import { defineStore } from 'pinia';
 import { deleteJson, getJson, patchJson, postJson } from '../api/pinrag';
 import type { ChatMessage, QuestionAnswer } from '../types/workbench';
+import { demoActivity, isDemoMode } from '../demo/data';
 
 export interface ConversationSummary {
   id: string;
@@ -27,6 +28,19 @@ export const useChatStore = defineStore('chat', () => {
   let abortController: AbortController | null = null;
 
   async function loadConversations(workspaceId: string, search = '') {
+    if (isDemoMode()) {
+      conversations.value = [
+        {
+          id: 'demo-conversation',
+          workspaceId,
+          title: '电商客服演示问答',
+          knowledgeBaseIds: ['demo-kb-commerce-support'],
+          createdAt: '2026-12-25T09:00:00.000Z',
+          updatedAt: '2026-12-25T10:12:00.000Z',
+        },
+      ].filter((item) => !search.trim() || item.title.includes(search.trim()));
+      return;
+    }
     const qs = new URLSearchParams({ workspaceId });
     if (search.trim()) qs.set('search', search.trim());
     const res = await getJson<{ items: ConversationSummary[] }>(`/v2/conversations?${qs}`);
@@ -34,6 +48,20 @@ export const useChatStore = defineStore('chat', () => {
   }
 
   async function createConversation(workspaceId: string, title = '新对话') {
+    if (isDemoMode()) {
+      const conv: ConversationSummary = {
+        id: 'demo-conversation',
+        workspaceId,
+        title,
+        knowledgeBaseIds: ['demo-kb-commerce-support'],
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+      };
+      conversations.value = [conv, ...conversations.value.filter((item) => item.id !== conv.id)];
+      activeConversationId.value = conv.id;
+      messages.value = [];
+      return conv;
+    }
     const conv = await postJson<ConversationSummary>('/v2/conversations', {
       workspaceId,
       title,
@@ -75,6 +103,50 @@ export const useChatStore = defineStore('chat', () => {
     abortController = new AbortController();
 
     try {
+      if (isDemoMode()) {
+        const optimisticUser: ChatMessage = {
+          id: `temp-${Date.now()}`,
+          role: 'user',
+          content: trimmed,
+        };
+        messages.value = [...messages.value, optimisticUser];
+        await new Promise((resolve) => setTimeout(resolve, 420));
+        const activity = demoActivity.find((item) => trimmed.includes(item.question.slice(0, 6))) ?? demoActivity[0];
+        const result: QuestionAnswer = {
+          requestId: `demo-request-${Date.now()}`,
+          status: activity.status,
+          reason: activity.status === 'green' ? 'SUPPORTED' : activity.status === 'yellow' ? 'AMBIGUOUS' : 'NO_EVIDENCE',
+          answer: activity.status === 'red' ? null : activity.answer,
+          citations:
+            activity.status === 'red'
+              ? []
+              : [
+                  {
+                    id: `demo-citation-${activity.id}`,
+                    documentId: 'demo-document',
+                    displayName: activity.source.split(' · ')[0],
+                    versionId: 'demo-version',
+                    text: activity.answer,
+                    location: { kind: 'text', line: 12 },
+                    evidenceOrigin: 'canonical',
+                    active: true,
+                  },
+                ],
+          generationCalled: false,
+        };
+        const assistantMessage: ChatMessage = {
+          id: `demo-message-${Date.now()}`,
+          role: 'assistant',
+          content: result.answer ?? '',
+          status: result.status,
+          reason: result.reason,
+          citations: result.citations,
+          requestId: result.requestId,
+          result,
+        };
+        messages.value = [...messages.value.filter((m) => m.id !== optimisticUser.id), optimisticUser, assistantMessage];
+        return;
+      }
       let convId = activeConversationId.value;
       if (!convId) {
         const created = await createConversation(workspaceId, trimmed.slice(0, 24));

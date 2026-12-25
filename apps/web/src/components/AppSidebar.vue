@@ -91,7 +91,7 @@ function go(to: string) {
           :class="{ 'nav-link-active': route.name === item.name }"
           @click="go(item.to)"
         >
-          <NIcon :size="16"><component :is="item.icon" /></NIcon>
+          <NIcon :size="19"><component :is="item.icon" /></NIcon>
           <span>{{ item.label }}</span>
         </button>
       </nav>
@@ -108,7 +108,7 @@ function go(to: string) {
           :class="{ 'nav-link-active': route.name === item.name }"
           @click="go(item.to)"
         >
-          <NIcon :size="16"><component :is="item.icon" /></NIcon>
+          <NIcon :size="19"><component :is="item.icon" /></NIcon>
           <span>{{ item.label }}</span>
         </button>
       </nav>
@@ -121,10 +121,10 @@ function go(to: string) {
         :class="{ 'nav-link-active': route.name === 'settings' }"
         @click="go(`/workspaces/${wsId}/settings/models`)"
       >
-        <NIcon :size="16"><SettingsOutline /></NIcon><span>连接与设置</span>
+        <NIcon :size="19"><SettingsOutline /></NIcon><span>连接与设置</span>
       </button>
       <button class="nav-link sidebar-settings" type="button" @click="go('/account')">
-        <NIcon :size="16"><PersonOutline /></NIcon>
+        <NIcon :size="19"><PersonOutline /></NIcon>
         <span>{{ auth.user?.displayName ?? '账号' }}</span>
       </button>
     </div>

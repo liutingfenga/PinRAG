@@ -5,6 +5,7 @@ import { NButton, NCard, NCheckbox, NEmpty, NInput, NModal, NTag, useMessage } f
 import { getJson, postJson } from '../../api/pinrag';
 import { useAuthStore } from '../../stores/auth';
 import type { KnowledgeBase } from '../../types/workbench';
+import { demoKnowledgeBases, isDemoMode } from '../../demo/data';
 
 const route = useRoute();
 const router = useRouter();
@@ -28,6 +29,11 @@ const filtered = computed(() => {
 });
 
 async function load() {
+  if (isDemoMode()) {
+    items.value = demoKnowledgeBases.map((item) => ({ ...item }));
+    loading.value = false;
+    return;
+  }
   if (!wsId.value || wsId.value === 'default') return;
   loading.value = true;
   try {
@@ -43,6 +49,31 @@ async function load() {
 async function createKb() {
   if (!formName.value.trim()) return;
   try {
+    if (isDemoMode()) {
+      const created: KnowledgeBase = {
+        id: `demo-kb-${Date.now()}`,
+        workspaceId: wsId.value,
+        name: formName.value.trim(),
+        description: formDesc.value.trim(),
+        icon: 'folder',
+        restricted: formRestricted.value,
+        autoPublish: formAutoPublish.value,
+        graphEnabled: formGraph.value,
+        annotationRevision: 1,
+        metadataRevision: 1,
+        graphRevision: formGraph.value ? 1 : 0,
+        aclRevision: 1,
+        documentCount: 0,
+        activeVersionCount: 0,
+        updatedAt: new Date().toISOString(),
+      };
+      items.value = [created, ...items.value];
+      showCreate.value = false;
+      formName.value = '';
+      formDesc.value = '';
+      message.success('演示知识库已创建');
+      return;
+    }
     await postJson('/v2/knowledge-bases', {
       workspaceId: wsId.value,
       name: formName.value.trim(),

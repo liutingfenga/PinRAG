@@ -20,6 +20,7 @@
 </p>
 
 <p align="center">
+  <a href="#-web-工作台演示">Web 工作台演示</a> ·
   <a href="#-为什么选择-pinrag">为什么选择 PinRAG</a> ·
   <a href="#-核心特性">核心特性</a> ·
   <a href="#-典型应用场景">应用场景</a> ·
@@ -30,6 +31,26 @@
 </p>
 
 </div>
+
+---
+
+## 🖥️ Web 工作台演示
+
+仓库内置一套**电商客服**虚构数据，可直接预览知识库概况、问答命中情况、证据覆盖率与最近活动。演示模式只在前端使用本地数据，不需要 PostgreSQL、模型密钥或登录账号，适合快速了解产品界面。
+
+![PinRAG Web 工作台日间与夜间双主题展示](./docs/images/web-workbench-themes.png)
+
+<p align="center">
+  <a href="./docs/images/web-workbench-ecommerce-light.png">查看日间模式原图</a> ·
+  <a href="./docs/images/web-workbench-ecommerce-dark.png">查看夜间模式原图</a>
+</p>
+
+```bash
+pnpm install
+pnpm dev:web:demo
+```
+
+启动后打开 `http://localhost:5173/workspaces/ecommerce-demo/overview`。需要连接真实 API 时使用 `pnpm dev:web`，登录与统计数据会从服务端读取。
 
 ---
 
@@ -164,7 +185,7 @@ flowchart LR
 ## 🚀 快速开始
 
 > [!IMPORTANT]
-> **后端开发预览 (`0.1.0-dev.0`)**：当前分支提供完整的 REST API、双容器编排、命令行演示与自动化测试；Web 工作台与多部门权限隔离处于后续里程碑规划中。请在专用演示库中使用可信测试资料，**切勿直接暴露到公网**。
+> **开发预览 (`0.1.0-dev.0`)**：当前分支提供完整的 REST API、双容器编排、命令行演示、自动化测试与 Vue Web 工作台。线上部署仍请使用专用数据库与可信资料，**切勿直接暴露到公网**。
 
 ### 前置条件
 

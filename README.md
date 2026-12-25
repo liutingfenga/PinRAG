@@ -20,6 +20,7 @@
 </p>
 
 <p align="center">
+  <a href="#-web-workbench-demo">Web Workbench Demo</a> ·
   <a href="#-why-pinrag">Why PinRAG</a> ·
   <a href="#-core-features">Features</a> ·
   <a href="#-use-cases">Use Cases</a> ·
@@ -30,6 +31,26 @@
 </p>
 
 </div>
+
+---
+
+## 🖥️ Web Workbench Demo
+
+The repository includes a synthetic **e-commerce customer-service** dataset for a quick UI preview. Demo mode renders the workspace overview, evidence coverage, QA outcomes, and recent activity from local frontend data, so it works without PostgreSQL, model keys, or an account.
+
+![PinRAG web workbench in light and dark modes](./docs/images/web-workbench-themes.png)
+
+<p align="center">
+  <a href="./docs/images/web-workbench-ecommerce-light.png">View light mode</a> ·
+  <a href="./docs/images/web-workbench-ecommerce-dark.png">View dark mode</a>
+</p>
+
+```bash
+pnpm install
+pnpm dev:web:demo
+```
+
+Open `http://localhost:5173/workspaces/ecommerce-demo/overview` after startup. Use `pnpm dev:web` when connecting the workbench to the real API and server-side authentication.
 
 ---
 
@@ -164,7 +185,7 @@ flowchart LR
 ## 🚀 Quick Start
 
 > [!IMPORTANT]
-> **Backend Developer Preview (`0.1.0-dev.0`)**: This branch ships the REST API, 2-container Docker Compose stack, CLI demo, and automated tests. The web workbench and department-level access controls are on the roadmap. Use trusted test files in a dedicated demo database and **keep the service off the public internet**.
+> **Developer Preview (`0.1.0-dev.0`)**: This branch ships the REST API, 2-container Docker Compose stack, CLI demo, automated tests, and Vue web workbench. Use trusted test files in a dedicated database and **keep the service off the public internet**.
 
 ### Prerequisites
 
@@ -253,7 +274,7 @@ PinRAG/
 | Milestone | Status | Planned Scope |
 | :--- | :---: | :--- |
 | **v0.1 · Backend Developer Preview** | ✅ Shipped | 2-container deployment, 5-format coordinate anchors, atomic versioning, BM25 + pgvector hybrid search, 3-state gate, optional HTTPS BYO-API, 30-case offline suite |
-| **v0.2 · Governance & Web Workbench** | 🚧 Planned | Vue 3 web workbench, chunk review & Diff rollback, Golden QA fast-path, retrieval sandbox, dynamic embedding dimension lock, parse tracing |
+| **v0.2 · Governance & Web Workbench** | 🛠️ In progress | Vue 3 web workbench, chunk review & Diff rollback, Golden QA fast-path, retrieval sandbox, dynamic embedding dimension lock, parse tracing |
 | **v0.3 · Complex SOP & Compliance** | 🚧 Planned | Department-level RBAC pre-filtering, parent-child chunking & outline routing, native ParadeDB BM25, air-gapped local model stack |
 | **v0.4 – v1.0 · Ecosystem & GA** | 🚧 Planned | OpenAI-compatible API, MCP Server, Dify external KB connector, WeCom/Feishu/DingTalk bots, Risk-Coverage threshold calibration & GA release |
 

@@ -5,6 +5,7 @@ import { NButton, NCard, NEmpty, NInput, NSelect, NSwitch, NTag, useMessage } fr
 import { deleteJson, getJson, patchJson, postJson } from '../../api/pinrag';
 import type { DocumentItem } from '../../types/workbench';
 import { formatDateTime } from '../../utils/format';
+import { demoDocuments, isDemoMode } from '../../demo/data';
 
 const route = useRoute();
 const router = useRouter();
@@ -28,6 +29,14 @@ const selectedIds = ref<string[]>([]);
 async function load() {
   loading.value = true;
   try {
+    if (isDemoMode()) {
+      const query = search.value.trim().toLowerCase();
+      docs.value = demoDocuments
+        .filter((doc) => doc.knowledgeBaseId === kbId.value)
+        .filter((doc) => !query || doc.displayName.toLowerCase().includes(query));
+      total.value = docs.value.length;
+      return;
+    }
     const qs = new URLSearchParams({ limit: '50' });
     if (search.value.trim()) qs.set('search', search.value.trim());
     if (filterField.value.trim() && filterValue.value.trim()) {

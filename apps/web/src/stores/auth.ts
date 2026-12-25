@@ -2,6 +2,7 @@ import { computed, ref, shallowRef } from 'vue';
 import { defineStore } from 'pinia';
 import { getAuthMe, getSystemStatusV2, postJson, setCsrfToken } from '../api/pinrag';
 import type { SystemStatusV2, UserProfile, WorkspaceSummary } from '../types/workbench';
+import { demoSystemStatus, demoUser, demoWorkspace, isDemoMode } from '../demo/data';
 
 export const useAuthStore = defineStore('auth', () => {
   const user = ref<UserProfile | null>(null);
@@ -21,6 +22,15 @@ export const useAuthStore = defineStore('auth', () => {
   async function loadSession() {
     loading.value = true;
     authError.value = null;
+    if (isDemoMode()) {
+      user.value = { ...demoUser };
+      workspaces.value = [{ ...demoWorkspace }];
+      activeWorkspaceId.value = demoWorkspace.id;
+      systemStatus.value = { ...demoSystemStatus };
+      loading.value = false;
+      initialized.value = true;
+      return;
+    }
     try {
       const [me, status] = await Promise.allSettled([getAuthMe(), getSystemStatusV2()]);
       if (status.status === 'fulfilled') {
@@ -49,6 +59,10 @@ export const useAuthStore = defineStore('auth', () => {
   async function login(email: string, password: string) {
     loading.value = true;
     authError.value = null;
+    if (isDemoMode()) {
+      await loadSession();
+      return;
+    }
     try {
       const res = await postJson<{ user: UserProfile; csrfToken: string }>('/v2/auth/login', {
         email,

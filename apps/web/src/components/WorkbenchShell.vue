@@ -55,7 +55,7 @@ async function onLogout() {
             :aria-label="darkMode ? '切换浅色主题' : '切换深色主题'"
             @click="darkMode = !darkMode"
           >
-            <NIcon :size="16"><SunnyOutline v-if="darkMode" /><MoonOutline v-else /></NIcon>
+            <NIcon :size="19"><SunnyOutline v-if="darkMode" /><MoonOutline v-else /></NIcon>
           </button>
           <button class="topbar-user" type="button" @click="onLogout">
             <span class="topbar-avatar">{{ (auth.user?.displayName ?? 'U').slice(0, 1) }}</span>
